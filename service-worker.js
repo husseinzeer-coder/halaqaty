@@ -1,11 +1,11 @@
 /* Halaqaty PWA: cache the app shell, prefer fresh pages when online. */
-const CACHE='halaqaty-shell-v2';
+const CACHE='halaqaty-shell-v3';
 const SHELL=[
  './','./index.html','./style.css','./meeting.css',
  './students.js','./templates.js','./report.js','./app.js','./meeting.js','./workspace.js',
  './manifest.webmanifest',
  './bakgrounds/icon-192.png','./bakgrounds/icon-512.png',
- './bakgrounds/background.png','./bakgrounds/background-12.png',
+ './bakgrounds/background.png','./bakgrounds/background-12.png','./bakgrounds/background-7.webp',
  './bakgrounds/meeting-background.png',
  './bakgrounds/quran_template_01_turquoise_navy.png',
  './bakgrounds/quran_template_02_emerald_gold.png',
