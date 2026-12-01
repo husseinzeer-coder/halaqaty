@@ -8,7 +8,7 @@
   let all=[];
   let storagePrefix='fatima-hoffaz-v3:single12'+reportScope+':';
   const statuses=[['','— اختر —'],['100','100%'],['50','50%'],['X','X'],['0','0%'],['absent','غائب'],['blocked','-']];
-  let records={};let currentDate='';let renderVersion=0;let busy=false;
+  let records={};let currentDate='';let renderVersion=0;let busy=false;let imageSize='12';
   const norm=s=>String(s||'').replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'').trim();
   let index=new Map();function rebuildIndex(){all=groups.flatMap(g=>g.students);index=new Map();all.forEach(s=>[s.name,...(s.aliases||[])].forEach(a=>index.set(norm(a),s)));}rebuildIndex();
   function findStudent(s){return index.get(norm(s))||null}
@@ -25,7 +25,7 @@
       let ev=document.createElement('input');ev.type='text';ev.placeholder='التقييم';ev.value=get(student).eval||'';ev.addEventListener('input',()=>update(student,'eval',ev.value));
       let done=document.createElement('select');statuses.forEach(([value,text])=>done.add(new Option(text,value)));done.value=get(student).done||'';done.addEventListener('change',()=>update(student,'done',done.value));row.append(name,rec,ev,done);box.append(row)}target.append(box)}
   }
-  function draw(){const version=++renderVersion;renderer.render(currentDate,groups,records,templateId).catch(err=>{if(version===renderVersion)notify('تعذر عرض التقرير: '+err.message,true)})}
+  function draw(){const version=++renderVersion;renderer.render(currentDate,groups,records,templateId,imageSize).catch(err=>{if(version===renderVersion)notify('تعذر عرض التقرير: '+err.message,true)})}
   const evaluations=['ممتاز','جيد','جيد جدا','جيد جدًا','مقبول','رائع','بحاجة مراجعة','بحاجة إلى مراجعة'];
   const statusFromValue=v=>/مفصول|محروم|انحرم/.test(v)?'blocked':/غائب/.test(v)?'absent':/لم يسمع|لم يسمّع/.test(v)?'X':null;
   function isNumber(s){return /^\d+(?:[.,]\d+)?$/.test(s.trim())}
@@ -47,8 +47,8 @@
   }
   function dateChanged(){currentDate=$('date').value;store();draw();notify('تم تغيير التاريخ مع الاحتفاظ بجميع بيانات التسميع الحالية. لحذف بيانات اليوم استخدم زر التفريغ.')}
   function reset(){if(!confirm('هل تريد تفريغ بيانات هذا اليوم فقط؟'))return;records={};store();renderEditors();draw();notify('تم تفريغ بيانات هذا اليوم.')}
-  async function imageBlob(){await renderer.render(currentDate,groups,records,templateId);return renderer.toBlob()}
-  function filename(){return `إنجاز-التسميع-${templateId}-${currentDate||'بدون-تاريخ'}.png`}
+  async function imageBlob(){await renderer.render(currentDate,groups,records,templateId,imageSize);return renderer.toBlob()}
+  function filename(){return `إنجاز-التسميع-${templateId}-${imageSize}-${currentDate||'بدون-تاريخ'}.png`}
   async function withBusy(fn){if(busy)return;busy=true;const buttons=[$('download'),$('share')];buttons.forEach(b=>b.disabled=true);try{await fn()}catch(e){console.error(e);notify('تعذّر تجهيز الصورة: '+e.message,true)}finally{busy=false;buttons.forEach(b=>b.disabled=false)}}
   function saveBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
   async function download(){await withBusy(async()=>{notify('جارٍ إنشاء PNG...');const blob=await imageBlob();saveBlob(blob,filename());notify('تم تجهيز الصورة؛ تحقّق من التنزيلات.')})}
@@ -56,6 +56,29 @@
     if(navigator.canShare && navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'إنجاز التسميع اليومي'});notify('تم فتح المشاركة.')}
     else{saveBlob(blob,filename());notify('المشاركة المباشرة غير متاحة؛ تم تجهيز تنزيل PNG بدلًا منها.')}
   })}
+  function saveImageSize(){try{localStorage.setItem('fatima-hoffaz:v3:imageSize:'+templateId+reportScope,imageSize)}catch(e){notify('تعذر حفظ حجم الصورة',true)}}
+  function setImageSize(next,ask=true){
+    if(templateId!=='single12'||!['12','7'].includes(next))return;
+    if(next===imageSize)return;
+    if(next==='7'&&ask){
+      const removed=groups[0].students.slice(7);
+      const hasContent=removed.some(st=>st.name.trim()&&st.name.trim()!=='-'||Object.values(records).some(()=>false));
+      if(hasContent&&!confirm('سيُحتفظ بأول 7 طلاب وتحذف الأسماء الخمسة الأخيرة من الكشف. هل تريد المتابعة؟')){$('imageSize').value=imageSize;return}
+    }
+    if(next==='7'){
+      // نحتفظ بالطلاب السبعة الأوائل وبمعرّفاتهم وجميع سجلاتهم كما هي.
+      groups[0].students=groups[0].students.slice(0,7);
+      saveNames();
+    }else{
+      const originals=window.REPORT_TEMPLATES.single12.groups[0].students;
+      while(groups[0].students.length<12){
+        const i=groups[0].students.length;
+        groups[0].students.push({...originals[i],name:'-'});
+      }
+      saveNames();
+    }
+    imageSize=next;saveImageSize();rebuildIndex();renderEditors();draw();
+  }
   function saveNames(){if(!window.REPORT_TEMPLATES[templateId].editableNames)return;try{localStorage.setItem('fatima-hoffaz:v3:names:'+templateId+reportScope,JSON.stringify(all.map(s=>s.name)))}catch(e){notify('تعذر حفظ الأسماء',true)}}
   function restoreNames(){if(!window.REPORT_TEMPLATES[templateId].editableNames)return;try{const names=JSON.parse(localStorage.getItem('fatima-hoffaz:v3:names:'+templateId+reportScope)||'null');if(Array.isArray(names))all.forEach((s,i)=>{if(typeof names[i]==='string'&&names[i].trim())s.name=names[i].trim()});}catch(e){}}
   function activate(id,legacyMode=false,type='single12'){
@@ -63,6 +86,13 @@
     templateId=['single12','classic'].includes(type)?type:'single12';
     reportScope=legacy?'':':'+id;
     groups=JSON.parse(JSON.stringify(window.REPORT_TEMPLATES[templateId].groups));
+    imageSize='12';
+    if(templateId==='single12'){
+      try{imageSize=localStorage.getItem('fatima-hoffaz:v3:imageSize:'+templateId+reportScope)==='7'?'7':'12'}catch(e){}
+    }
+    $('imageSizeControl').hidden=templateId!=='single12';
+    $('imageSize').value=imageSize;
+    if(templateId==='single12'&&imageSize==='7')groups[0].students=groups[0].students.slice(0,7);
     rebuildIndex();restoreNames();rebuildIndex();
     storagePrefix='fatima-hoffaz-v3:'+templateId+reportScope+':';
     let last='';try{last=localStorage.getItem(storagePrefix+'lastDate')||''}catch(e){}
@@ -70,6 +100,7 @@
     load($('date').value);renderEditors();draw();
   }
   function init(){
+    $('imageSize').addEventListener('change',()=>setImageSize($('imageSize').value));
     $('date').addEventListener('change',dateChanged);
     $('import').addEventListener('click',importPaste);
     $('reset').addEventListener('click',reset);
