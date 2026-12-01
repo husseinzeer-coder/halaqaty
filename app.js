@@ -57,27 +57,34 @@
     else{saveBlob(blob,filename());notify('المشاركة المباشرة غير متاحة؛ تم تجهيز تنزيل PNG بدلًا منها.')}
   })}
   function saveImageSize(){try{localStorage.setItem('fatima-hoffaz:v3:imageSize:'+templateId+reportScope,imageSize)}catch(e){notify('تعذر حفظ حجم الصورة',true)}}
-  function setImageSize(next,ask=true){
-    if(templateId!=='single12'||!['12','7'].includes(next))return;
-    if(next===imageSize)return;
-    if(next==='7'&&ask){
-      const removed=groups[0].students.slice(7);
-      const hasContent=removed.some(st=>st.name.trim()&&st.name.trim()!=='-'||Object.values(records).some(()=>false));
-      if(hasContent&&!confirm('سيُحتفظ بأول 7 طلاب وتحذف الأسماء الخمسة الأخيرة من الكشف. هل تريد المتابعة؟')){$('imageSize').value=imageSize;return}
-    }
+  function setImageSize(next){
+    if(templateId!=='single12'||!['12','7'].includes(next)||next===imageSize)return;
     if(next==='7'){
-      // نحتفظ بالطلاب السبعة الأوائل وبمعرّفاتهم وجميع سجلاتهم كما هي.
+      if(!confirm('سيبقى أول 7 طلاب بجميع بياناتهم، وستُحذف آخر 5 أسماء وبياناتهم في هذا التبويب فقط. هل تريد المتابعة؟')){
+        $('imageSize').value=imageSize;return;
+      }
+      const removedIds=groups[0].students.slice(7).map(st=>st.id);
+      // حذف الخمسة الأخيرة من كل يوم في هذا التبويب؛ لا مساس بالسبعة الأوائل.
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||!k.startsWith(storagePrefix)||!/\d{4}-\d{2}-\d{2}$/.test(k))continue;
+          const daily=JSON.parse(localStorage.getItem(k)||'{}');
+          for(const id of removedIds)delete daily[id];
+          localStorage.setItem(k,JSON.stringify(daily));
+        }
+      }catch(e){notify('تعذر تنظيف بعض السجلات القديمة، تحقق من مساحة التخزين.',true)}
+      for(const id of removedIds)delete records[id];
       groups[0].students=groups[0].students.slice(0,7);
-      saveNames();
     }else{
       const originals=window.REPORT_TEMPLATES.single12.groups[0].students;
       while(groups[0].students.length<12){
         const i=groups[0].students.length;
         groups[0].students.push({...originals[i],name:'-'});
       }
-      saveNames();
     }
-    imageSize=next;saveImageSize();rebuildIndex();renderEditors();draw();
+    imageSize=next;
+    rebuildIndex();saveNames();saveImageSize();store();renderEditors();draw();
   }
   function saveNames(){if(!window.REPORT_TEMPLATES[templateId].editableNames)return;try{localStorage.setItem('fatima-hoffaz:v3:names:'+templateId+reportScope,JSON.stringify(all.map(s=>s.name)))}catch(e){notify('تعذر حفظ الأسماء',true)}}
   function restoreNames(){if(!window.REPORT_TEMPLATES[templateId].editableNames)return;try{const names=JSON.parse(localStorage.getItem('fatima-hoffaz:v3:names:'+templateId+reportScope)||'null');if(Array.isArray(names))all.forEach((s,i)=>{if(typeof names[i]==='string'&&names[i].trim())s.name=names[i].trim()});}catch(e){}}
