@@ -54,12 +54,12 @@ window.ReportRenderer = (() => {
    groups.forEach((g,i)=>drawGroup(g,records,{x:i===0?842:67,width:720,y:356,nameW:174,recW:304,evalW:115,doneW:112,gap:5,headerH:44,headerGap:10,rowH:65,rowGap:5,nameSize:23}));
   }else if(seven){
    // التصميم الجديد: نص اليوم فوق الخط المنقّط، وأجزاء التاريخ داخل الفراغات المحاطة بالشرطات المائلة.
-   text(day,625,274,145,29,colors.ink,'700');
+   text(day,640,274,145,29,colors.ink,'700');
    if(date){
     const parts=date.split('-');
     text(String(Number(parts[2])),338,276,45,27,colors.ink,'700');
     text(String(Number(parts[1])),267,276,42,27,colors.ink,'700');
-    text(parts[0],161,276,91,26,colors.ink,'700');
+    text(parts[0],176,276,91,26,colors.ink,'700');
    }
    drawGroup({...groups[0],students:groups[0].students.slice(0,7)},records,{x:82,width:922,y:390,nameW:213,recW:382,evalW:146,doneW:160,gap:7,headerH:62,headerGap:15,rowH:103,rowGap:12,nameSize:27,recSize:23,evalSize:22,headerSize:23});
   }else{
