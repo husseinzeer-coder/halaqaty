@@ -40,15 +40,28 @@ window.ReportRenderer = (() => {
   });
  }
  function dayFor(date){if(!date)return '';const d=new Date(date+'T12:00:00');return Number.isNaN(d.getTime())?'':days[d.getDay()];}
- async function render(date,groups,records,templateId='classic'){
+ async function render(date,groups,records,templateId='classic',imageSize='12'){
   const template=window.REPORT_TEMPLATES[templateId];if(!template)throw Error('القالب غير موجود');current=templateId;
-  const img=await loadImage(template.image);if(document.fonts)await document.fonts.ready;
-  canvas.width=template.width;canvas.height=template.height;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const seven=templateId==='single12'&&imageSize==='7';
+  const src=seven?'./bakgrounds/background-7.webp':template.image;
+  const img=await loadImage(src);if(document.fonts)await document.fonts.ready;
+  const outputWidth=seven?1086:template.width,outputHeight=seven?1448:template.height;
+  canvas.width=outputWidth;canvas.height=outputHeight;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
   const day=dayFor(date),formatted=date?`${Number(date.slice(8,10))} / ${Number(date.slice(5,7))}`:'';
   if(templateId==='classic'){
    rounded(1263,119,132,34,5,'#fffaf1');rounded(1263,164,132,34,5,'#fffaf1');
    text(day,1329,136,120,22,colors.ink,'700');text(formatted,1329,181,122,22,colors.ink,'700');
    groups.forEach((g,i)=>drawGroup(g,records,{x:i===0?842:67,width:720,y:356,nameW:174,recW:304,evalW:115,doneW:112,gap:5,headerH:44,headerGap:10,rowH:65,rowGap:5,nameSize:23}));
+  }else if(seven){
+   // التصميم الجديد: نص اليوم فوق الخط المنقّط، وأجزاء التاريخ داخل الفراغات المحاطة بالشرطات المائلة.
+   text(day,625,274,145,29,colors.ink,'700');
+   if(date){
+    const parts=date.split('-');
+    text(String(Number(parts[2])),338,276,45,27,colors.ink,'700');
+    text(String(Number(parts[1])),267,276,42,27,colors.ink,'700');
+    text(parts[0],161,276,91,26,colors.ink,'700');
+   }
+   drawGroup({...groups[0],students:groups[0].students.slice(0,7)},records,{x:82,width:922,y:390,nameW:213,recW:382,evalW:146,doneW:160,gap:7,headerH:62,headerGap:15,rowH:103,rowGap:12,nameSize:27,recSize:23,evalSize:22,headerSize:23});
   }else{
    // داخل الشريط العلوي للقالب العمودي: اليوم يمينًا والتاريخ يسارًا.
    rounded(492,291,170,41,6,'#FFF9EF');rounded(163,291,150,41,6,'#FFF9EF');
